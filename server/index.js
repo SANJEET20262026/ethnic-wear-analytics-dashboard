@@ -1,0 +1,15 @@
+import express from 'express';
+import cors from 'cors';
+const app=express(); app.use(cors()); app.use(express.json());
+const products=[
+ ['Anarkali Suit Set','Suits',2499],['Banarasi Silk Saree','Sarees',4299],['Embroidered Kurta Set','Kurtas',1899],['Festive Lehenga','Lehengas',5999],['Chanderi Dupatta','Accessories',999],['Printed Co-ord Set','Kurtas',2199]
+];
+const customers=['Aarav Sharma','Diya Patel','Meera Joshi','Ishita Shah','Rohan Mehta','Ananya Rao','Kabir Verma','Sara Khan','Vivaan Desai','Kiara Nair'];
+const cities=['Mumbai','Ahmedabad','Vadodara','Pune','Jaipur','Delhi','Surat','Bengaluru'];
+const statuses=['Delivered','Delivered','Delivered','Processing','Shipped','Cancelled'];
+const orders=Array.from({length:180},(_,i)=>{const d=new Date();d.setDate(d.getDate()-Math.floor(Math.random()*120));const p=products[i%products.length];const qty=1+(i%3);return {id:`VS-${String(10001+i)}`,date:d.toISOString().slice(0,10),customer:customers[i%customers.length],city:cities[i%cities.length],product:p[0],category:p[1],quantity:qty,amount:p[2]*qty,status:statuses[i%statuses.length],payment:['UPI','Card','COD','Net Banking'][i%4]};});
+app.get('/api/health',(_,res)=>res.json({status:'ok',service:'Vastra Analytics API'}));
+app.get('/api/orders', (req,res)=>{let rows=[...orders];const {from,to,category,status,search}=req.query;if(from)rows=rows.filter(o=>o.date>=from);if(to)rows=rows.filter(o=>o.date<=to);if(category&&category!=='All')rows=rows.filter(o=>o.category===category);if(status&&status!=='All')rows=rows.filter(o=>o.status===status);if(search)rows=rows.filter(o=>`${o.id} ${o.customer} ${o.product}`.toLowerCase().includes(search.toLowerCase()));rows.sort((a,b)=>b.date.localeCompare(a.date));res.json({data:rows,total:rows.length});});
+app.get('/api/analytics', (req,res)=>{const {from,to}=req.query;let rows=orders.filter(o=>(!from||o.date>=from)&&(!to||o.date<=to));const revenue=rows.filter(o=>o.status!=='Cancelled').reduce((s,o)=>s+o.amount,0);const count=rows.length;const delivered=rows.filter(o=>o.status==='Delivered').length;const units=rows.reduce((s,o)=>s+o.quantity,0);const group=(key)=>Object.values(rows.reduce((a,o)=>{a[o[key]]??={name:o[key],orders:0,revenue:0};a[o[key]].orders++;if(o.status!=='Cancelled')a[o[key]].revenue+=o.amount;return a;},{}));const daily=Object.values(rows.reduce((a,o)=>{a[o.date]??={date:o.date,revenue:0,orders:0};a[o.date].orders++;if(o.status!=='Cancelled')a[o.date].revenue+=o.amount;return a;},{})).sort((a,b)=>a.date.localeCompare(b.date));res.json({kpis:{revenue,orders:count,avgOrderValue:count?Math.round(revenue/count):0,deliveredRate:count?Math.round(delivered/count*100):0,units},daily,categories:group('category'),cities:group('city'),products:group('product').sort((a,b)=>b.revenue-a.revenue).slice(0,6)});});
+app.get('/api/meta',(_,res)=>res.json({categories:['All',...new Set(products.map(p=>p[1]))],statuses:['All','Delivered','Processing','Shipped','Cancelled']}));
+const port=process.env.PORT||4000;app.listen(port,()=>console.log(`Vastra API running at http://localhost:${port}`));

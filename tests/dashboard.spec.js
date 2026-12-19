@@ -1,0 +1,4 @@
+import {test,expect} from '@playwright/test';
+test('dashboard loads KPI cards and revenue chart',async({page})=>{await page.goto('/');await expect(page.getByRole('heading',{name:/Good evening/})).toBeVisible();await expect(page.getByText('Total revenue')).toBeVisible();await expect(page.getByText('Revenue overview')).toBeVisible();});
+test('orders can be searched and exported',async({page})=>{await page.goto('/');await page.getByPlaceholder('Search order, customer or product').fill('VS-10001');await expect(page.getByText('VS-10001')).toBeVisible();await expect(page.getByRole('button',{name:/CSV/})).toBeVisible();});
+test('navigation opens products view',async({page})=>{await page.goto('/');await page.getByRole('button',{name:'Products'}).click();await expect(page.getByRole('heading',{name:'Product performance'})).toBeVisible();});
